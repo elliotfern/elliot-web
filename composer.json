@@ -1,6 +1,6 @@
 {
   "name": "elliot/01_elliotfern",
-  "description": "Intranet amb Clean architecture",
+  "description": "Web amb Clean architecture",
   "type": "project",
   "license": "MIT",
   "autoload": {
