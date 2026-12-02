@@ -1,3 +1,3 @@
 {
-  "recommendations": ["katuak.vscode-language-pack-ca", "wallabyjs.console-ninja", "usernamehw.errorlens", "dbaeumer.vscode-eslint", "github.vscode-pull-request-github", "bmewburn.vscode-intelephense-client", "emallin.phpunit", "esbenp.prettier-vscode", "natizyskunk.sftp"]
+  "recommendations": ["katuak.vscode-language-pack-ca", "usernamehw.errorlens", "dbaeumer.vscode-eslint", "github.vscode-pull-request-github", "bmewburn.vscode-intelephense-client", "esbenp.prettier-vscode"]
 }
