@@ -1,8 +1,8 @@
-const eslint = require('@eslint/js');
-const tseslint = require('typescript-eslint');
-const globals = require('globals');
+import eslint from '@eslint/js';
+import tseslint from 'typescript-eslint';
+import globals from 'globals';
 
-module.exports = tseslint.config(
+export default tseslint.config(
   {
     ignores: ['dist/**', 'public/dist/**', 'vendor/**', 'node_modules/**', 'webpack.config.js'],
   },
@@ -17,14 +17,11 @@ module.exports = tseslint.config(
     },
   },
   {
-    files: ['*.cjs', 'eslint.config.js', 'webpack.config.js'],
+    files: ['eslint.config.js', 'bump-version.js'],
     languageOptions: {
       globals: {
         ...globals.node,
       },
-    },
-    rules: {
-      '@typescript-eslint/no-require-imports': 'off',
     },
   }
 );

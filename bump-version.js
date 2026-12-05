@@ -1,6 +1,7 @@
-const fs = require('fs');
+import fs from 'node:fs';
 
 const filePath = 'public/includes/footer-end.php';
+
 let content = fs.readFileSync(filePath, 'utf-8');
 
 const re = /bundle\.js\?v=(\d+)\.(\d+)\.(\d+)/;
@@ -17,4 +18,5 @@ content = content.replace(re, (_, major, minor, patch) => {
 });
 
 fs.writeFileSync(filePath, content);
+
 console.log('✅ footer-end.php actualizado con nueva versión');

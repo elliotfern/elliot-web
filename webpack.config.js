@@ -1,7 +1,11 @@
-const path = require('path');
-const webpack = require('webpack');
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const dotenv = require('dotenv');
+import webpack from 'webpack';
+import dotenv from 'dotenv';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // SOLO local usa archivo
 const isCI = process.env.CI === 'true';
@@ -20,7 +24,7 @@ const envKeys = Object.keys(env).reduce((acc, key) => {
   return acc;
 }, {});
 
-module.exports = {
+export default {
   entry: './src/frontend/main.ts',
 
   output: {
@@ -46,7 +50,7 @@ module.exports = {
               parser: {
                 syntax: 'typescript',
               },
-              target: 'es2021',
+              target: 'esnext',
             },
             module: {
               type: 'es6',
