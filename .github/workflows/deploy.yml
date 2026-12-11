@@ -144,14 +144,14 @@ jobs:
           printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
 
-          ssh-keyscan -H 87.98.230.129 >> ~/.ssh/known_hosts
+          ssh-keyscan -H 185.207.224.45 >> ~/.ssh/known_hosts
 
       # 14) Rsync deploy
       - name: Sync project to shared hosting (rsync)
         run: |
           set -euo pipefail
 
-          REMOTE="epgylzqu@87.98.230.129"
+          REMOTE="epgylzqu@185.207.224.45"
           REMOTE_DIR="/home/epgylzqu/elliot.cat/"
 
           time rsync -az --delete \
@@ -173,7 +173,7 @@ jobs:
       # 15) Verify deploy
       - name: Verify version on server
         run: |
-          ssh epgylzqu@87.98.230.129 "bash -lc '
+          ssh epgylzqu@185.207.224.45 "bash -lc '
             echo \"---- version.txt ----\"
             cat /home/epgylzqu/elliot.cat/public/version.txt || true
 
@@ -183,7 +183,7 @@ jobs:
 
       - name: Install PHP deps on server
         run: |
-          ssh epgylzqu@87.98.230.129 "bash -lc '
+          ssh epgylzqu@185.207.224.45 "bash -lc '
             cd /home/epgylzqu/elliot.cat/
             composer install --no-dev --prefer-dist --no-interaction --no-progress --optimize-autoloader
           '"
