@@ -1,4 +1,4 @@
-name: Elliot.cat (full sync + build + composer)
+name: Elliot.cat (CI + CD)
 
 on:
   push:
@@ -15,7 +15,11 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
-  deploy:
+  # ==========================================================
+  # ETAPA 1: CI - VALIDACIÓN Y BUILD
+  # ==========================================================
+  quality:
+    name: CI - Tests, análisis y build
     runs-on: ubuntu-latest
 
     services:
@@ -39,11 +43,11 @@ jobs:
       TEST_BASE_URL: http://127.0.0.1:8000
 
     steps:
-      # 1) Checkout
+      # 1. Checkout
       - name: Checkout
         uses: actions/checkout@v7
 
-      # 2) PHP Setup
+      # 2. PHP Setup
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -51,14 +55,14 @@ jobs:
           extensions: mbstring, pdo, pdo_mysql
           coverage: none
 
-      # 3) Install PHP dependencies
+      # 3. PHP dependencies
       - name: Install PHP dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
 
       - name: Composer security audit
         run: composer audit
 
-      # 4) Wait for MySQL
+      # 4. Wait for MySQL
       - name: Wait for MySQL
         run: |
           for i in {1..30}; do
@@ -67,64 +71,65 @@ jobs:
             sleep 2
           done
 
-      # 5) Init DB schema
+      # 5. Database schema
       - name: Init database schema
         run: |
           mysql -h 127.0.0.1 -uroot -proot elliot_test < database/test/schema.sql
 
-      # 6) Seed database
+      # 6. Database seed
       - name: Seed database
         run: |
           mysql -h 127.0.0.1 -uroot -proot elliot_test < database/test/seed.sql
 
-      # 7) Start server
+      # 7. Start PHP server
       - name: Start server
         run: |
           php -S 127.0.0.1:8000 -t public > server.log 2>&1 &
 
           for i in {1..10}; do
             curl -s http://127.0.0.1:8000 && break
-            echo "waiting server..."
+            echo "Waiting server..."
             sleep 1
           done
 
           curl -I http://127.0.0.1:8000 || (cat server.log && exit 1)
 
-      # 8) Run PHPUnit tests
+      # 8. PHPUnit
       - name: Run PHPUnit tests
         run: vendor/bin/phpunit --exclude-group http --colors=always
 
-      # 9) PHP Syntax Check
+      # 9. PHP syntax
       - name: PHP Syntax Check
         run: find src -name "*.php" -print0 | xargs -0 -n1 php -l
 
-      # 10) PHPStan
+      # 10. PHPStan
       # - name: PHPStan analysis
       #   run: vendor/bin/phpstan analyse src --memory-limit=1G
 
-      # 11) Node setup
+      # 11. Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: 'npm'
 
-      - name: Install dependencies (npm)
+      # 12. NPM dependencies
+      - name: Install dependencies
         run: npm ci
 
-      # 12) TypeScript
+      # 13. TypeScript
       - name: TypeScript type check
         run: npx tsc --noEmit
 
-      # 13) ESLint
-      - name: Lint (npm)
+      # 14. ESLint
+      - name: Lint
         run: npm run lint
 
-      # 14) Frontend tests (mandatory)
+      # 15. Frontend tests
       - name: Run frontend tests
         run: npm run test:frontend
 
-      # 15) Build frontend assets
+      # 16. Build
       - name: Build frontend assets
         env:
           CI: true
@@ -135,12 +140,42 @@ jobs:
           INTRANET_WEB: https://elliot.cat/gestio
         run: npm run build
 
-      # 16) Write version file
+      # 17. Publish build artifact
+      - name: Upload frontend build
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: public/dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  # ==========================================================
+  # ETAPA 2: CD - DEPLOY
+  # ==========================================================
+  deploy:
+    name: CD - Deploy to production
+    runs-on: ubuntu-latest
+
+    needs: quality
+
+    steps:
+      # 1. Checkout
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # 2. Download validated frontend build
+      - name: Download frontend build
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: public/dist/
+
+      # 3. Write version
       - name: Write APP_VERSION file
         run: |
           echo "${GITHUB_SHA}" > public/version.txt
 
-      # 17) SSH setup
+      # 4. SSH setup
       - name: Setup SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -153,8 +188,8 @@ jobs:
 
           ssh-keyscan -H 185.207.224.45 >> ~/.ssh/known_hosts
 
-      # 18) Rsync deploy
-      - name: Sync project to shared hosting (rsync)
+      # 5. Rsync deploy
+      - name: Sync project to shared hosting
         run: |
           set -euo pipefail
 
@@ -177,7 +212,7 @@ jobs:
             -e "ssh" \
             ./ "$REMOTE:$REMOTE_DIR"
 
-      # 19) Verify deploy
+      # 6. Verify deploy
       - name: Verify version on server
         run: |
           ssh epgylzqu@185.207.224.45 "bash -lc '
@@ -188,7 +223,7 @@ jobs:
             ls -lh /home/epgylzqu/elliot.cat/public/dist/ || true
           '"
 
-      # 20) Install PHP deps on server
+      # 7. Install PHP production dependencies
       - name: Install PHP deps on server
         run: |
           ssh epgylzqu@185.207.224.45 "bash -lc '
