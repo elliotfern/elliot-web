@@ -8,15 +8,16 @@ import { formTema } from '../adreces/formTema';
 import { taulaLlistatSubTemes } from '../adreces/taulaLlistatSubTemes';
 import { taulaLlistatTemes } from '../adreces/taulaLlistatTemes';
 import { fitxaGaleriaImatge } from './fitxaGaleriaImatges';
-import { fitxaImatge } from './fitxaImatge';
+import { fitxaImatge } from './../../Presentation/Imatge/FitxaImatge';
 
 import { formGaleriaImatges } from './formGaleriaImatges';
 import { formGrupPersones } from './formGrupPersones';
-import { formImatge } from './formImatge';
+import { creaImatge } from './../../Presentation/Imatge/CreaImatge';
+import { modificaImatge } from './../../Presentation/Imatge/ModificaImatge';
 import { taulaLlistatGrupsPersones } from './llistatGrup';
 
 import { taulaLlistatGaleriaImatges } from './taulaLlistatGaleriaImatges';
-import { taulaLlistatImatges } from './taulaLlistatImatges';
+import { taulaLlistatImatges } from './../../Presentation/Imatge/TaulaLlistatImatges';
 
 const url = window.location.href;
 const pageType = getPageType(url);
@@ -24,11 +25,11 @@ const pageType = getPageType(url);
 export function auxiliars() {
   const id = pageType[3];
   if ([pageType[2]].includes('llistat-imatges')) {
-    taulaLlistatImatges();
+    void taulaLlistatImatges();
   } else if ([pageType[2]].includes('nova-imatge')) {
-    formImatge(false);
+    void creaImatge();
   } else if ([pageType[2]].includes('modifica-imatge')) {
-    formImatge(true, id);
+    void modificaImatge(id);
   } else if ([pageType[2]].includes('nova-galeria-imatges')) {
     formGaleriaImatges(false);
   } else if ([pageType[2]].includes('modifica-galeria-imatges')) {

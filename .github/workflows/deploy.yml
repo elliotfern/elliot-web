@@ -99,8 +99,8 @@ jobs:
         run: find src -name "*.php" -print0 | xargs -0 -n1 php -l
 
       # 10) PHPStan
-      #- name: PHPStan analysis
-      #  run: vendor/bin/phpstan analyse src --memory-limit=1G
+      # - name: PHPStan analysis
+      #   run: vendor/bin/phpstan analyse src --memory-limit=1G
 
       # 11) Node setup
       - name: Setup Node.js
@@ -112,12 +112,19 @@ jobs:
       - name: Install dependencies (npm)
         run: npm ci
 
+      # 12) TypeScript
       - name: TypeScript type check
         run: npx tsc --noEmit
 
+      # 13) ESLint
       - name: Lint (npm)
         run: npm run lint
 
+      # 14) Frontend tests (mandatory)
+      - name: Run frontend tests
+        run: npm run test:frontend
+
+      # 15) Build frontend assets
       - name: Build frontend assets
         env:
           CI: true
@@ -128,12 +135,12 @@ jobs:
           INTRANET_WEB: https://elliot.cat/gestio
         run: npm run build
 
-      # 12) Write version file
+      # 16) Write version file
       - name: Write APP_VERSION file
         run: |
           echo "${GITHUB_SHA}" > public/version.txt
 
-      # 13) SSH setup
+      # 17) SSH setup
       - name: Setup SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
@@ -146,7 +153,7 @@ jobs:
 
           ssh-keyscan -H 185.207.224.45 >> ~/.ssh/known_hosts
 
-      # 14) Rsync deploy
+      # 18) Rsync deploy
       - name: Sync project to shared hosting (rsync)
         run: |
           set -euo pipefail
@@ -155,22 +162,22 @@ jobs:
           REMOTE_DIR="/home/epgylzqu/elliot.cat/"
 
           time rsync -az --delete \
-          --stats \
-          --human-readable \
-          --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r \
-          --exclude ".git/" \
-          --exclude ".github/" \
-          --exclude "node_modules/" \
-          --exclude ".env" \
-          --exclude ".env.*" \
-          --exclude "var/" \
-          --exclude "*.log" \
-          --exclude "vendor/" \
-          --exclude "public/img/" \
-          -e "ssh" \
-          ./ "$REMOTE:$REMOTE_DIR"
+            --stats \
+            --human-readable \
+            --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r \
+            --exclude ".git/" \
+            --exclude ".github/" \
+            --exclude "node_modules/" \
+            --exclude ".env" \
+            --exclude ".env.*" \
+            --exclude "var/" \
+            --exclude "*.log" \
+            --exclude "vendor/" \
+            --exclude "public/img/" \
+            -e "ssh" \
+            ./ "$REMOTE:$REMOTE_DIR"
 
-      # 15) Verify deploy
+      # 19) Verify deploy
       - name: Verify version on server
         run: |
           ssh epgylzqu@185.207.224.45 "bash -lc '
@@ -181,6 +188,7 @@ jobs:
             ls -lh /home/epgylzqu/elliot.cat/public/dist/ || true
           '"
 
+      # 20) Install PHP deps on server
       - name: Install PHP deps on server
         run: |
           ssh epgylzqu@185.207.224.45 "bash -lc '

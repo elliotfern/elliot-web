@@ -24,5 +24,6 @@
   "[python]": {
     "editor.formatOnType": true
   },
-  "git.blame.editorDecoration.enabled": true
+  "git.blame.editorDecoration.enabled": true,
+  "php-cs-fixer.enable": false
 }

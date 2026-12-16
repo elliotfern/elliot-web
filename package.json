@@ -11,7 +11,9 @@
     "dev": "npm run lint && npm run typecheck && NODE_ENV=development webpack --mode development",
     "build": "npm run lint && npm run typecheck && NODE_ENV=production webpack --mode production",
     "test": "vendor/bin/phpunit --testdox --colors=always",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:frontend": "vitest run",
+    "test:frontend:watch": "vitest"
   },
   "author": "",
   "license": "ISC",
@@ -29,10 +31,12 @@
     "eslint": "^10.15.0",
     "globals": "^17.13.0",
     "husky": "^9.1.7",
+    "jsdom": "^31.3.0",
     "style-loader": "^4.0.0",
     "swc-loader": "^0.2.7",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "typescript-eslint": "^8.69.0",
+    "vitest": "^5.1.2",
     "webpack": "^5.113.0",
     "webpack-cli": "^7.2.2"
   },
