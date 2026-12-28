@@ -7,6 +7,12 @@ export type TaulaDinamica<T extends object> = {
   sortValue?: (row: T) => string | number | null;
 };
 
+export type ServerPage<T extends object> = {
+  data: T[];
+  total: number;
+  totalPages: number;
+};
+
 export type RenderTableOptions<T extends object> = {
   url: string;
   columns: Array<TaulaDinamica<T>>;
@@ -14,17 +20,19 @@ export type RenderTableOptions<T extends object> = {
   rowsPerPage?: number;
   filterKeys?: Array<keyof T>;
 
-  // Filtro simple — se mantiene por compatibilidad
   filterByField?: string;
-
-  // Nuevo: permite varios niveles de filtrado
   filterByFields?: string[];
-
-  // Split de valores para filtros
   filterSplitBy?: Partial<Record<keyof T, string | RegExp>>;
   filterSplitTrim?: boolean;
 
   renderHeader?: (params: { raw: unknown; data: T[] }) => string;
   dataKey?: string;
   filterLabels?: Record<string, string>;
+  fetchData?: () => Promise<unknown>;
+
+  serverPagination?: {
+    pageSize?: number;
+    fetchPage: (page: number, limit: number) => Promise<ServerPage<T>>;
+    renderControls?: (reload: (page: number) => Promise<void>) => HTMLElement;
+  };
 };

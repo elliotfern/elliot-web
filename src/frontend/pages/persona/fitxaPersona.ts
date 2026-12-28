@@ -1,7 +1,6 @@
-import { mapPersona, mapPersonaToFitxa } from '../../components/mappers/persona';
-import { api } from '../../Infrastructure/Api/Client/ApiClient';
+import { mapPersona, mapPersonaToFitxa, PersonaApi } from '../../components/mappers/persona';
+import { apiSymfony } from '../../Infrastructure/Api/Client/ApiClient';
 import { getIsAdmin } from '../../services/auth/isAdmin';
-import { Persona } from '../../types/Persona';
 import { PersonaView } from '../../types/PersonaView';
 import { renderFitxa } from '../../utils/renderFitxa';
 
@@ -121,9 +120,7 @@ export async function fitxaPersona(url: string, slug: string) {
 
   try {
     // 1. API
-    const personaApi = await api.get<Persona>(url, {
-      slug,
-    });
+    const personaApi = await apiSymfony.get<PersonaApi>(`${url}/${encodeURIComponent(slug)}`);
 
     // 2. VIEW NORMALIZADA
     const persona = mapPersona(personaApi);

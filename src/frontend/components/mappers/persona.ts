@@ -4,50 +4,90 @@ import { Carrec } from '../../types/Carrec';
 import { Esdeveniment } from '../../types/Esdeveniment';
 
 // -------------------------
-// API TYPE
+// API TYPES
 // -------------------------
-export interface PersonaApi {
+
+interface PaisApi {
+  id: string;
+  pais: string;
+}
+
+interface ImatgeApi {
+  id: string;
+  imatge: string;
+  fitxer: string;
+  extension: string;
+  tipus: string;
+  data_imatge: string | null;
+  any: number | null;
+  date_created: string;
+  date_modified: string | null;
+}
+
+interface CiutatApi {
+  id: string;
+  ciutat: string;
+  descripcio: string;
+  pais: PaisApi | null;
+}
+
+interface GrupApi {
   id: string;
   nom: string;
+}
+
+export interface PersonaApi {
+  id: string;
+  nom: string | null;
   cognoms: string | null;
   slug: string;
-  pais: string | null;
+  sexe: string;
 
+  dia_naixement: number | null;
+  mes_naixement: number | null;
   any_naixement: number | null;
+
+  dia_defuncio: number | null;
+  mes_defuncio: number | null;
   any_defuncio: number | null;
-  mes_naixement?: number | null;
-  dia_naixement?: number | null;
 
-  mes_defuncio?: number | null;
-  dia_defuncio?: number | null;
+  pais_autor_id: string | null;
+  imatge_id: string;
+  ciutat_naixement_id: string | null;
+  ciutat_defuncio_id: string | null;
 
-  ciutatNaixement: string | null;
-  ciutatDefuncio: string | null;
-
-  sexe_id: string;
+  pais_autor: PaisApi | null;
+  imatge: ImatgeApi | null;
+  ciutat_naixement: CiutatApi | null;
+  ciutat_defuncio: CiutatApi | null;
 
   web: string | null;
   descripcio: string | null;
 
-  nameImg: string | null;
+  created_at: string | null;
+  updated_at: string | null;
 
-  created_at?: string | null;
-  updated_at?: string | null;
-  grups: { id: string; nom: string }[];
+  grups?: GrupApi[];
   carrecs?: Carrec[];
   esdeveniments?: Esdeveniment[];
 }
 
 // -------------------------
+// CONSTANTS
+// -------------------------
+
+const MEDIA_BASE_URL = 'https://media.elliot.cat/img';
+
+// -------------------------
 // SAFE DATE
 // -------------------------
 
-function getGenereLabel(sexeId: string): string {
-  switch (Number(sexeId)) {
-    case 1:
+function getGenereLabel(sexe: string): string {
+  switch (sexe) {
+    case 'home':
       return 'Home';
 
-    case 2:
+    case 'dona':
       return 'Dona';
 
     default:
@@ -64,12 +104,10 @@ const mesosCatala = ['gener', 'febrer', 'març', 'abril', 'maig', 'juny', 'julio
 function calcularEdad(persona: PersonaView): number | null {
   if (!persona.anyNaixement) return null;
 
-  // Fallecida
   if (persona.anyDefuncio && persona.anyDefuncio > 0) {
     return persona.anyDefuncio - persona.anyNaixement;
   }
 
-  // Viva
   const now = new Date();
 
   return now.getFullYear() - persona.anyNaixement;
@@ -78,59 +116,72 @@ function calcularEdad(persona: PersonaView): number | null {
 function formatDataPersona(any?: number | null, mes?: number | null, dia?: number | null): string {
   if (!any || any === 0) return '';
 
-  // Si existe día y mes
   if (dia && mes && mes > 0) {
     return `${dia} ${mesosCatala[mes - 1]} ${any}`;
   }
 
-  // Solo año
   return String(any);
+}
+
+// -------------------------
+// IMAGE URL
+// -------------------------
+
+function obtenirUrlImatge(imatge: ImatgeApi | null): string {
+  if (!imatge) return '';
+
+  return `${MEDIA_BASE_URL}/${imatge.tipus}/${imatge.fitxer}.${imatge.extension}`;
 }
 
 // -------------------------
 // 1. API → VIEW
 // -------------------------
+
 export function mapPersona(api: PersonaApi): PersonaView {
+  const nom = api.nom ?? '';
+  const cognoms = api.cognoms ?? '';
+
   return {
     id: api.id,
     slug: api.slug,
 
-    nom: api.nom ?? '',
-    cognoms: api.cognoms ?? '',
+    nom,
+    cognoms,
 
-    img: api.nameImg ?? '',
-    alt: `${api.nom ?? ''} ${api.cognoms ?? ''}`.trim(),
+    img: obtenirUrlImatge(api.imatge),
+    alt: `${nom} ${cognoms}`.trim(),
 
     web: api.web ?? '',
     descripcio: api.descripcio ?? '',
 
-    dateCreated: api.created_at ?? null,
-    dateModified: api.updated_at ?? null,
+    dateCreated: api.created_at,
+    dateModified: api.updated_at,
 
-    anyNaixement: api.any_naixement ?? null,
-    anyDefuncio: api.any_defuncio ?? null,
-    mesNaixement: api.mes_naixement ?? null,
-    diaNaixement: api.dia_naixement ?? null,
+    anyNaixement: api.any_naixement,
+    anyDefuncio: api.any_defuncio,
+    mesNaixement: api.mes_naixement,
+    diaNaixement: api.dia_naixement,
 
-    mesDefuncio: api.mes_defuncio ?? null,
-    diaDefuncio: api.dia_defuncio ?? null,
+    mesDefuncio: api.mes_defuncio,
+    diaDefuncio: api.dia_defuncio,
 
-    ciutatNaixement: api.ciutatNaixement ?? null,
-    ciutatDefuncio: api.ciutatDefuncio ?? null,
+    ciutatNaixement: api.ciutat_naixement?.ciutat ?? null,
+    ciutatDefuncio: api.ciutat_defuncio?.ciutat ?? null,
 
-    paisAutor: api.pais ?? '',
-    sexe_id: api.sexe_id ?? null,
+    paisAutor: api.pais_autor?.pais ?? '',
+    sexe_id: api.sexe,
 
     grupsText: '',
-    grups: Array.isArray(api.grups) ? api.grups.map((g) => g.nom) : [],
-    carrecs: Array.isArray(api.carrecs) ? api.carrecs : [],
-    esdeveniments: Array.isArray(api.esdeveniments) ? api.esdeveniments : [],
+    grups: api.grups?.map((grup) => grup.nom) ?? [],
+    carrecs: api.carrecs ?? [],
+    esdeveniments: api.esdeveniments ?? [],
   };
 }
 
 // -------------------------
 // 2. VIEW → FITXA UI
 // -------------------------
+
 export function mapPersonaToFitxa(persona: PersonaView) {
   const fullName = `${persona.nom} ${persona.cognoms}`.trim();
   const edad = calcularEdad(persona);
@@ -148,14 +199,12 @@ export function mapPersonaToFitxa(persona: PersonaView) {
       label: 'Nom complet',
       value: fullName,
     },
-
     {
       label: 'Dades de naixement',
       value: naixement,
     },
   ];
 
-  // SOLO SI EXISTE DEFUNCIÓN
   if (defuncio) {
     fields.push({
       label: 'Dades de defunció',
@@ -168,24 +217,21 @@ export function mapPersonaToFitxa(persona: PersonaView) {
       label: 'País/nacionalitat',
       value: persona.paisAutor,
     },
-
     {
       label: 'Gènere',
       value: getGenereLabel(persona.sexe_id),
     },
-
     ...(persona.grups.length
       ? [
           {
             label: 'Grups',
-            value: persona.grups.map((g) => `<span class="badge bg-secondary me-1 mb-1">${g}</span>`).join(''),
+            value: persona.grups.map((grup) => `<span class="badge bg-secondary me-1 mb-1">${grup}</span>`).join(''),
           },
         ]
       : []),
-
     {
       label: 'Més informació',
-      value: persona.web ? `<a href="${persona.web}" target="_blank">Enllaç extern</a>` : '',
+      value: persona.web ? `<a href="${persona.web}" target="_blank" rel="noopener noreferrer">Enllaç extern</a>` : '',
     }
   );
 
@@ -194,13 +240,13 @@ export function mapPersonaToFitxa(persona: PersonaView) {
 
     image: persona.img
       ? {
-          src: `https://media.elliot.cat/img/persona/${persona.img}.jpg`,
-          alt: fullName,
+          src: persona.img,
+          alt: persona.alt,
         }
       : undefined,
 
     fields,
-    description: persona.descripcio ?? '',
+    description: persona.descripcio,
     dateCreated: safeDate(persona.dateCreated),
     dateModified: safeDate(persona.dateModified),
   };

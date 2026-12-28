@@ -1,5 +1,5 @@
 import { api } from '../../Infrastructure/Api/Client/ApiClient';
-import { RenderTableOptions } from '../../types/TaulaDinamica';
+import { RenderTableOptions, ServerPage } from '../../types/TaulaDinamica';
 
 const buttonFilterStates = new Map<string, Record<string, string>>();
 const tablePageStates = new Map<string, number>();
@@ -176,17 +176,27 @@ export async function renderDynamicTable<T extends object>(options: RenderTableO
   }
 
   let raw: unknown;
+  let initialServerPage: ServerPage<T> | null = null;
 
   try {
-    raw = await api.get<unknown>(url);
+    if (options.serverPagination) {
+      const savedPage = tablePageStates.get(containerId) ?? 1;
+
+      initialServerPage = await options.serverPagination.fetchPage(savedPage, options.serverPagination.pageSize ?? rowsPerPage);
+
+      raw = initialServerPage.data;
+    } else {
+      raw = await api.get<unknown>(url);
+    }
   } catch (error) {
     console.error(error);
 
     container.innerHTML = `
-      <div class="alert alert-danger">
-        Error carregant dades
-      </div>
-    `;
+    <div class="alert alert-danger">
+      Error carregant dades
+    </div>
+  `;
+
     return;
   }
 
@@ -196,17 +206,23 @@ export async function renderDynamicTable<T extends object>(options: RenderTableO
 
   let data: T[] = [];
 
-  if (Array.isArray(raw)) {
-    // caso antiguo: API devuelve array directo
+  if (initialServerPage !== null) {
+    data = initialServerPage.data;
+  } else if (Array.isArray(raw)) {
     data = raw;
   } else if (raw && typeof raw === 'object') {
     const rawObj = raw as Record<string, unknown>;
+
     if (dataKey && Array.isArray(rawObj[dataKey])) {
       data = rawObj[dataKey] as T[];
     } else if (Array.isArray(rawObj.data)) {
       data = rawObj.data as T[];
     }
   }
+
+  let serverTotal = initialServerPage?.total ?? data.length;
+
+  let serverTotalPages = initialServerPage?.totalPages ?? Math.ceil(data.length / rowsPerPage);
 
   if (!Array.isArray(data) || (data.length === 0 && Object.keys(activeButtonFilters).length === 0)) {
     container.innerHTML = `
@@ -253,6 +269,11 @@ export async function renderDynamicTable<T extends object>(options: RenderTableO
 
   const pagination = document.createElement('ul');
   pagination.className = 'pagination justify-content-center flex-wrap mt-3';
+
+  if (options.serverPagination?.renderControls) {
+    const controls = options.serverPagination.renderControls(loadServerPage);
+    container.appendChild(controls);
+  }
 
   paginationNav.appendChild(pagination);
 
@@ -355,8 +376,8 @@ export async function renderDynamicTable<T extends object>(options: RenderTableO
       currentPage = 1;
     }
 
-    // Evitar quedar en una pàgina que ja no existeix.
-    const totalPages = Math.ceil(filteredData.length / rowsPerPage);
+    // Evitar quedar en una página que ya no existe.
+    const totalPages = options.serverPagination ? serverTotalPages : Math.ceil(filteredData.length / rowsPerPage);
 
     if (totalPages === 0) {
       currentPage = 1;
@@ -367,6 +388,37 @@ export async function renderDynamicTable<T extends object>(options: RenderTableO
     tablePageStates.set(containerId, currentPage);
 
     renderTable();
+  }
+
+  async function loadServerPage(page: number): Promise<void> {
+    const paginationConfig = options.serverPagination;
+
+    if (!paginationConfig) return;
+
+    try {
+      const result = await paginationConfig.fetchPage(page, paginationConfig.pageSize ?? rowsPerPage);
+
+      data = result.data;
+      serverTotal = result.total;
+      serverTotalPages = result.totalPages;
+
+      currentPage = page;
+      tablePageStates.set(containerId, currentPage);
+
+      applyFilters(false);
+    } catch (error) {
+      console.error(error);
+
+      tbody.innerHTML = `
+      <tr>
+        <td colspan="${columns.length}">
+          <div class="alert alert-danger mb-0">
+            Error carregant la pàgina
+          </div>
+        </td>
+      </tr>
+    `;
+    }
   }
 
   // =========================
@@ -420,7 +472,8 @@ export async function renderDynamicTable<T extends object>(options: RenderTableO
     });
 
     const start = (currentPage - 1) * rowsPerPage;
-    const rowsToShow = filteredData.slice(start, start + rowsPerPage);
+
+    const rowsToShow = options.serverPagination ? filteredData : filteredData.slice(start, start + rowsPerPage);
 
     tbody.innerHTML = rowsToShow
       .map(
@@ -439,7 +492,7 @@ export async function renderDynamicTable<T extends object>(options: RenderTableO
       )
       .join('');
 
-    const totalPages = Math.ceil(filteredData.length / rowsPerPage);
+    const totalPages = options.serverPagination ? serverTotalPages : Math.ceil(filteredData.length / rowsPerPage);
 
     pagination.innerHTML = '';
 
@@ -455,6 +508,11 @@ export async function renderDynamicTable<T extends object>(options: RenderTableO
       a.onclick = (e) => {
         e.preventDefault();
 
+        if (options.serverPagination) {
+          void loadServerPage(i);
+          return;
+        }
+
         currentPage = i;
         tablePageStates.set(containerId, currentPage);
 
@@ -465,7 +523,7 @@ export async function renderDynamicTable<T extends object>(options: RenderTableO
       pagination.appendChild(li);
     }
 
-    totalRecords.textContent = `Número total de registres: ${filteredData.length}`;
+    totalRecords.textContent = `Número total de registres: ${options.serverPagination ? serverTotal : filteredData.length}`;
   }
 
   // =========================
@@ -477,6 +535,11 @@ export async function renderDynamicTable<T extends object>(options: RenderTableO
   container.innerHTML = '';
 
   container.appendChild(searchInput);
+
+  if (options.serverPagination?.renderControls) {
+    const controls = options.serverPagination.renderControls(loadServerPage);
+    container.appendChild(controls);
+  }
 
   if (options.renderHeader) {
     const headerWrapper = document.createElement('div');
@@ -499,7 +562,7 @@ export async function renderDynamicTable<T extends object>(options: RenderTableO
   container.appendChild(tableWrapper);
   container.appendChild(totalRecords);
 
-  if (filteredData.length > rowsPerPage) {
+  if (options.serverPagination ? serverTotalPages > 1 : filteredData.length > rowsPerPage) {
     container.appendChild(paginationNav);
   }
 
