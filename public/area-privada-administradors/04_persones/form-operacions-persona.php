@@ -127,8 +127,8 @@
     </div>
 
     <div class="col-md-4">
-      <label for="alt" class="form-label fw-medium">Nom imatge</label>
-      <input class="form-control" type="text" name="alt" id="alt">
+      <label for="imatge" class="form-label fw-medium">Nom imatge</label>
+      <input class="form-control" type="text" name="imatge" id="imatge">
     </div>
 
     <!-- TRIX -->
