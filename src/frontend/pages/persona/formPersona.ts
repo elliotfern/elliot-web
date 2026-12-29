@@ -41,6 +41,7 @@ async function createCiutat(payload: { ciutat: string; descripcio: string; pais_
   try {
     const response = await fetch(`${API_WEB}/ciutat`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
@@ -469,6 +470,7 @@ async function createPais(nomPais: string): Promise<Pais | null> {
   try {
     const response = await fetch(`${API_WEB}/pais`, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
