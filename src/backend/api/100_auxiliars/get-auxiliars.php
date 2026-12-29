@@ -1053,10 +1053,10 @@ if ($slug === 'directors') {
 } else if ($slug === "auxiliarImatgesAutor") {
 
     $query = "SELECT 
-	      	i.id, i.nom AS alt
+	      	i.id, i.imatge AS alt
             FROM db_img AS i
-            WHERE i.typeImg = 1
-            ORDER BY i.nom ASC";
+            WHERE i.tipus = 'persona'
+            ORDER BY i.imatge ASC";
 
     try {
         $row = $db->getData($query);
@@ -1267,8 +1267,8 @@ if ($slug === 'directors') {
 } else if ($slug === "sexes") {
 
     $query = [
-        ["id" => 1, "nom" => "Home"],
-        ["id" => 2, "nom" => "Dona"],
+        ["id" => "home", "nom" => "Home"],
+        ["id" => "dona", "nom" => "Dona"],
     ];
 
     try {

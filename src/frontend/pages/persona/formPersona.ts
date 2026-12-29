@@ -1,12 +1,12 @@
-import { api } from '../../Infrastructure/Api/Client/ApiClient';
-import { Persona } from '../../types/Persona';
+import { api, apiSymfony } from '../../Infrastructure/Api/Client/ApiClient';
 import { transmissioDadesDB } from '../../utils/actualitzarDades';
 import { auxiliarSelect } from '../../utils/auxiliarSelect';
 import { renderFormInputs } from '../../Presentation/Utils/renderInputsForm';
 import { setTrixHTML } from '../../utils/setTrix';
-import { API_BASE } from '../../utils/urls';
+import { API_BASE, API_WEB } from '../../utils/urls';
 import { Carrec } from '../../types/Carrec';
 import Choices from 'choices.js';
+import { PersonaApi } from '../../components/mappers/persona';
 
 type Pais = {
   id: string;
@@ -624,78 +624,81 @@ export async function formPersona(isUpdate: boolean, slug?: string) {
   const divTitol = document.getElementById('titolForm') as HTMLDivElement;
   const btnSubmit = document.getElementById('btnPersona') as HTMLButtonElement;
 
-  let data: Partial<Persona> = {};
-
   if (!divTitol || !btnSubmit || !form) return;
+
+  let data: PersonaApi | undefined;
 
   if (slug && isUpdate) {
     try {
-      data = await api.get<Persona>(`persones/get/persona`, {
-        slug,
+      const response = await apiSymfony.getResponse<PersonaApi>(`persona/${encodeURIComponent(slug)}`);
+
+      data = response.data;
+
+      divTitol.innerHTML = `<h2>Modificació dades Persona</h2>`;
+
+      renderFormInputs(data);
+
+      await setTrixHTML('descripcio', data.descripcio ?? '');
+
+      btnSubmit.textContent = 'Modificar dades';
+
+      const id = data.id;
+
+      if (!id) {
+        console.error('ID de persona no disponible');
+        return;
+      }
+
+      form.addEventListener('submit', (event) => {
+        transmissioDadesDB(event, 'POST', 'formPersona', `${API_WEB}/persona/${id}`);
       });
     } catch (error) {
       console.error(error);
-
       return;
     }
-
-    divTitol.innerHTML = `<h2>Modificació dades Persona</h2>`;
-
-    renderFormInputs(data);
-
-    // Carga robusta en Trix (después de que Trix se haya inicializado)
-    await setTrixHTML('descripcio', data.descripcio);
-
-    btnSubmit.textContent = 'Modificar dades';
-    const id = (data.id ?? '').toString();
-
-    if (!id) {
-      console.error('ID de persona no disponible');
-      return;
-    }
-
-    form.addEventListener('submit', function (event) {
-      //transmissioDadesDB(event, 'PUT', 'formPersona', API_URLS.PUT.PERSONA(id));
-      transmissioDadesDB(event, 'POST', 'formPersona', `${API_BASE}/persones/put/persona=${id}`);
-    });
   } else {
     divTitol.innerHTML = `<h2>Creació de nova Persona</h2>`;
     btnSubmit.textContent = 'Inserir dades';
 
-    form.addEventListener('submit', function (event) {
-      //transmissioDadesDB(event, 'POST', 'formPersona', API_URLS.POST.PERSONA, true);
-      transmissioDadesDB(event, 'POST', 'formPersona', `${API_BASE}/persones/post/persona`, true);
+    form.addEventListener('submit', (event) => {
+      transmissioDadesDB(event, 'POST', 'formPersona', `${API_WEB}/persona`, true);
     });
   }
 
-  const grupIds: string[] = Array.isArray(data.grup_ids) ? data.grup_ids : Array.isArray(data.grups) ? data.grups.map((g: { id: string }) => g.id) : [];
+  // Grups
+  const grupIds: string[] = data?.grups?.map((grup) => grup.id) ?? [];
+
   await auxiliarSelect(grupIds, 'grups', 'grup_ids', 'grup_ca');
 
-  await auxiliarSelect(data.img_id ?? 0, 'auxiliarImatgesAutor', 'img_id', 'alt');
-  await auxiliarSelect(data.sexe_id ?? 0, 'sexes', 'sexe_id', 'nom');
-  await auxiliarSelect(data.dia_naixement ?? 0, 'calendariDies', 'dia_naixement', 'dia');
-  await auxiliarSelect(data.dia_defuncio ?? 0, 'calendariDies', 'dia_defuncio', 'dia');
-  await auxiliarSelect(data.mes_naixement ?? 0, 'calendariMesos', 'mes_naixement', 'mes');
-  await auxiliarSelect(data.mes_defuncio ?? 0, 'calendariMesos', 'mes_defuncio', 'mes');
+  // Imatge: ara l'identificador és imatge_id (UUID)
+  await auxiliarSelect(data?.imatge_id ?? '', 'auxiliarImatgesAutor', 'imatge_id', 'alt');
 
+  // Sexe: ara és sexe (home/dona), no sexe_id numèric
+  await auxiliarSelect(data?.sexe ?? '', 'sexes', 'sexe', 'nom');
+
+  // Dates biogràfiques
+  await auxiliarSelect(data?.dia_naixement ?? 0, 'calendariDies', 'dia_naixement', 'dia');
+  await auxiliarSelect(data?.dia_defuncio ?? 0, 'calendariDies', 'dia_defuncio', 'dia');
+  await auxiliarSelect(data?.mes_naixement ?? 0, 'calendariMesos', 'mes_naixement', 'mes');
+  await auxiliarSelect(data?.mes_defuncio ?? 0, 'calendariMesos', 'mes_defuncio', 'mes');
+
+  // Països
   await loadPaisos();
   initCreatePaisUI();
-  await auxiliarSelect(data.pais_autor_id ?? 0, 'paisos', 'pais_autor_id', 'pais');
 
+  await auxiliarSelect(data?.pais_autor_id ?? '', 'paisos', 'pais_autor_id', 'pais');
+
+  // Ciutats
   initCreateCiutatUI();
-  await auxiliarSelect(data.ciutat_naixement_id ?? 0, 'ciutats', 'ciutat_naixement_id', 'ciutat');
-  await auxiliarSelect(data.ciutat_defuncio_id ?? 0, 'ciutats', 'ciutat_defuncio_id', 'ciutat');
 
+  await auxiliarSelect(data?.ciutat_naixement_id ?? '', 'ciutats', 'ciutat_naixement_id', 'ciutat');
+
+  await auxiliarSelect(data?.ciutat_defuncio_id ?? '', 'ciutats', 'ciutat_defuncio_id', 'ciutat');
+
+  // Organitzacions i càrrecs
   await loadOrganitzacions();
 
   initCarrecsUI();
-
-  // Cargar cargos existentes al modificar una persona
-  if (Array.isArray(data.carrecs)) {
-    for (const carrec of data.carrecs) {
-      createCarrecBlock(carrec);
-    }
-  }
 }
 
 function actualizarIndicesCarrecs(container: HTMLElement): void {

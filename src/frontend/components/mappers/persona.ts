@@ -31,11 +31,6 @@ interface CiutatApi {
   pais: PaisApi | null;
 }
 
-interface GrupApi {
-  id: string;
-  nom: string;
-}
-
 export interface PersonaApi {
   id: string;
   nom: string | null;
@@ -67,9 +62,13 @@ export interface PersonaApi {
   created_at: string | null;
   updated_at: string | null;
 
-  grups?: GrupApi[];
   carrecs?: Carrec[];
   esdeveniments?: Esdeveniment[];
+
+  grups: {
+    id: string;
+    nom: string;
+  }[];
 }
 
 // -------------------------

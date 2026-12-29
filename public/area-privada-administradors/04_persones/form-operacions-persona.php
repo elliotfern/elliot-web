@@ -42,8 +42,8 @@
 
     <!-- SEXE -->
     <div class="col-md-4">
-      <label for="sexe_id" class="form-label fw-medium">Gènere</label>
-      <select class="form-select" name="sexe_id" id="sexe_id"></select>
+      <label for="sexe" class="form-label fw-medium">Gènere</label>
+      <select class="form-select" name="sexe" id="sexe"></select>
     </div>
 
     <!-- WEB -->
@@ -117,8 +117,8 @@
 
     <!-- IMATGE -->
     <div class="col-md-4">
-      <label for="img_id" class="form-label fw-medium">Imatge existent</label>
-      <select class="form-select" name="img_id" id="img_id"></select>
+      <label for="imatge_id" class="form-label fw-medium">Imatge existent</label>
+      <select class="form-select" name="imatge_id" id="imatge_id"></select>
     </div>
 
     <div class="col-md-4">

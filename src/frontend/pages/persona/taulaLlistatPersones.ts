@@ -204,7 +204,7 @@ export async function taulaLlistatPersones(): Promise<void> {
       header: 'Accions',
       field: 'id',
       render: (_: unknown, row: PersonaListado) =>
-        `<a href="/gestio/base-dades-persones/modifica-persona/${encodeURIComponent(row.id)}">
+        `<a href="/gestio/base-dades-persones/modifica-persona/${encodeURIComponent(row.slug)}">
           <button type="button" class="btn btn-warning btn-sm">Modifica</button>
         </a>`,
     });
