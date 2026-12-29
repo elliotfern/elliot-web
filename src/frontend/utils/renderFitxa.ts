@@ -10,7 +10,7 @@ interface FitxaField {
 
 interface FitxaImage {
   src: string;
-  alt?: string;
+  imatge?: string;
 }
 
 interface RenderFitxaOptions {
@@ -88,8 +88,8 @@ export function renderFitxa(options: RenderFitxaOptions) {
               ? `
                 <img
                   src="${options.image.src}"
-                  alt="${options.image.alt ?? options.title}"
-                  title="${options.image.alt ?? options.title}"
+                  alt="${options.image.imatge ?? options.title}"
+                  title="${options.image.imatge ?? options.title}"
                   class="img-fluid rounded shadow-sm border"
                 >
               `

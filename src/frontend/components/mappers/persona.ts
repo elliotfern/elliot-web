@@ -101,25 +101,36 @@ function safeDate(date?: string | null): string {
 const mesosCatala = ['gener', 'febrer', 'març', 'abril', 'maig', 'juny', 'juliol', 'agost', 'setembre', 'octubre', 'novembre', 'desembre'];
 
 function calcularEdad(persona: PersonaView): number | null {
-  if (!persona.anyNaixement) return null;
+  const anyNaixement = persona.anyNaixement;
 
-  if (persona.anyDefuncio && persona.anyDefuncio > 0) {
-    return persona.anyDefuncio - persona.anyNaixement;
+  if (anyNaixement == null || anyNaixement === 0) {
+    return null;
   }
 
-  const now = new Date();
+  const anyDefuncio = persona.anyDefuncio != null && persona.anyDefuncio !== 0 ? persona.anyDefuncio : new Date().getFullYear();
 
-  return now.getFullYear() - persona.anyNaixement;
+  if (anyDefuncio < anyNaixement) {
+    return null;
+  }
+
+  // No existeix l'any zero: de 1 aC a 1 dC transcorre un any.
+  const creuaEra = anyNaixement < 0 && anyDefuncio > 0;
+
+  return anyDefuncio - anyNaixement - (creuaEra ? 1 : 0);
 }
 
 function formatDataPersona(any?: number | null, mes?: number | null, dia?: number | null): string {
-  if (!any || any === 0) return '';
-
-  if (dia && mes && mes > 0) {
-    return `${dia} ${mesosCatala[mes - 1]} ${any}`;
+  if (any === null || any === undefined || any === 0) {
+    return '';
   }
 
-  return String(any);
+  const anyFormatat = any < 0 ? `${Math.abs(any)} adC` : String(any);
+
+  if (dia && mes && mes > 0 && mes <= 12) {
+    return `${dia} ${mesosCatala[mes - 1]} ${anyFormatat}`;
+  }
+
+  return anyFormatat;
 }
 
 // -------------------------
@@ -148,7 +159,7 @@ export function mapPersona(api: PersonaApi): PersonaView {
     cognoms,
 
     img: obtenirUrlImatge(api.imatge),
-    alt: `${nom} ${cognoms}`.trim(),
+    imatge: `${nom} ${cognoms}`.trim(),
 
     web: api.web ?? '',
     descripcio: api.descripcio ?? '',
@@ -189,9 +200,9 @@ export function mapPersonaToFitxa(persona: PersonaView) {
 
   const dataDefuncio = formatDataPersona(persona.anyDefuncio, persona.mesDefuncio, persona.diaDefuncio);
 
-  const naixement = dataNaixement ? `${dataNaixement}${persona.ciutatNaixement ? ` (${persona.ciutatNaixement})` : ''}${edad && !persona.anyDefuncio ? ` - ${edad} anys` : ''}` : '';
+  const naixement = dataNaixement ? `${dataNaixement}${persona.ciutatNaixement ? ` (${persona.ciutatNaixement})` : ''}${edad !== null && (persona.anyDefuncio == null || persona.anyDefuncio === 0) ? ` - ${edad} anys` : ''}` : '';
 
-  const defuncio = dataDefuncio && persona.anyDefuncio ? `${dataDefuncio}${persona.ciutatDefuncio ? ` (${persona.ciutatDefuncio})` : ''}${edad ? ` - ${edad} anys` : ''}` : '';
+  const defuncio = dataDefuncio && persona.anyNaixement != null && persona.anyNaixement !== 0 ? `${dataDefuncio}${persona.ciutatDefuncio ? ` (${persona.ciutatDefuncio})` : ''}${edad !== null ? ` - ${edad} anys` : ''}` : '';
 
   const fields = [
     {
@@ -240,7 +251,7 @@ export function mapPersonaToFitxa(persona: PersonaView) {
     image: persona.img
       ? {
           src: persona.img,
-          alt: persona.alt,
+          imatge: persona.imatge,
         }
       : undefined,
 

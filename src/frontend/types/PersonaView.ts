@@ -9,7 +9,7 @@ export interface PersonaView {
   cognoms: string;
 
   img: string;
-  alt: string;
+  imatge: string;
 
   web: string;
   descripcio: string;
