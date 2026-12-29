@@ -83,6 +83,10 @@ export function renderFormInputs(data: object): void {
     }
 
     // INPUT / TEXTAREA
+    if (value !== null && typeof value === 'object') {
+      continue;
+    }
+
     (el as HTMLInputElement | HTMLTextAreaElement).value = isNil(value) ? '' : String(value);
   }
 }

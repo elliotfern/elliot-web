@@ -3,7 +3,7 @@ import { transmissioDadesDB } from '../../utils/actualitzarDades';
 import { auxiliarSelect } from '../../utils/auxiliarSelect';
 import { renderFormInputs } from '../../Presentation/Utils/renderInputsForm';
 import { setTrixHTML } from '../../utils/setTrix';
-import { API_BASE, API_WEB } from '../../utils/urls';
+import { API_WEB } from '../../utils/urls';
 import { Carrec } from '../../types/Carrec';
 import Choices from 'choices.js';
 import { PersonaApi } from '../../components/mappers/persona';
@@ -39,7 +39,7 @@ let paisosList: Pais[] = [];
 
 async function createCiutat(payload: { ciutat: string; descripcio: string; pais_id: string }): Promise<Ciutat | null> {
   try {
-    const response = await fetch(`${API_BASE}/ciutats/post`, {
+    const response = await fetch(`${API_WEB}/ciutat`, {
       method: 'POST',
       headers: {
         Accept: 'application/json',
@@ -467,7 +467,7 @@ function initCarrecsUI(): void {
 
 async function createPais(nomPais: string): Promise<Pais | null> {
   try {
-    const response = await fetch(`${API_BASE}/paisos/post`, {
+    const response = await fetch(`${API_WEB}/pais`, {
       method: 'POST',
       headers: {
         Accept: 'application/json',
@@ -637,6 +637,13 @@ export async function formPersona(isUpdate: boolean, slug?: string) {
       divTitol.innerHTML = `<h2>Modificació dades Persona</h2>`;
 
       renderFormInputs(data);
+
+      // Nom descriptiu de la imatge
+      const imatgeInput = document.getElementById('imatge');
+
+      if (imatgeInput instanceof HTMLInputElement) {
+        imatgeInput.value = data.imatge?.imatge ?? '';
+      }
 
       await setTrixHTML('descripcio', data.descripcio ?? '');
 
